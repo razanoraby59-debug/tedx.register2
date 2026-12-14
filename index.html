@@ -77,7 +77,7 @@ function showMessage(text, color) {
 function showStatus() {
   const waiting = load(QUEUE_KEY).length;
   $("status").textContent = waiting
-    ? "⏳ " + waiting + " waiting to reach the sheet (keep this page open)"
+    ? "⏳ " + waiting + " waiting to reach the sheet (keep this page open)" + (problem ? ". Problem: " + problem : "")
     : "✓ Nothing waiting to send";
 }
 
@@ -122,6 +122,7 @@ $("form").addEventListener("submit", event => {
 });
 
 let sending = false;
+let problem = "";   // why the last send failed
 
 // Sends waiting entries in the background; keeps them until the sheet confirms
 async function send() {
@@ -138,13 +139,15 @@ async function send() {
       body: JSON.stringify(batch),
       signal: controller.signal
     });
-    ok = (await response.json()).ok === true;
+    const result = await response.json();
+    ok = result.ok === true;
+    problem = ok ? "" : result.error;
     if (ok) {
       const sent = new Set(batch.map(e => e.id));
       save(QUEUE_KEY, load(QUEUE_KEY).filter(e => !sent.has(e.id)));
     }
   } catch (e) {
-    // No internet or server busy: try again later
+    problem = "cannot reach the script (check the internet, the URL, and that access is set to Anyone)";
   }
   clearTimeout(timer);
   sending = false;
