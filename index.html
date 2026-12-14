@@ -69,6 +69,13 @@ function cleanNumber(text) {
     .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0);
 }
 
+// Number box: digits only, 9 at most (letters and symbols are removed as you type or paste)
+$("number").addEventListener("input", () => {
+  const box = $("number");
+  const digits = cleanNumber(box.value).replace(/[^0-9]/g, "").slice(0, 9);
+  if (box.value !== digits) box.value = digits;
+});
+
 function showMessage(text, color) {
   $("message").textContent = text;
   $("message").style.color = color;
